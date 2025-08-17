@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f1a" />
+  <title>FITX — Cinematic Fitness</title>
+  <style>
+    /* ===== базовые стили ===== */
+    body{margin:0;font-family:-apple-system,Inter,Roboto,Arial;background:#0b0f1a;color:#f5f7fb;overflow-x:hidden}
+    #bgAurora{position:fixed;inset:0;z-index:-3}
+    .site-header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:rgba(0,0,0,.3);backdrop-filter:blur(12px)}
+    .brand{display:flex;align-items:center;gap:8px}
+    .pill{padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#f5f7fb;cursor:pointer}
+    .pill.primary{background:linear-gradient(135deg,#22d3ee,#a3e635);border:none;color:#071118}
+    .hero{min-height:80vh;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:40px}
+    .headline{font-size:clamp(32px,6vw,64px);font-weight:900}
+    .grad{background:linear-gradient(90deg,#22d3ee,#a3e635,#7c3aed);-webkit-background-clip:text;color:transparent}
+    .sub{color:#9aa3b2;max-width:40ch}
+    .device-stage{display:grid;place-items:center;perspective:1200px}
+    .halo{position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,#22d3ee44,#a3e63522,transparent);filter:blur(60px);z-index:-1}
+    .phone{transition:transform .6s;transform-style:preserve-3d}
+    .phone-frame{width:280px;aspect-ratio:9/19.5;border-radius:38px;background:#0d1222;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+    .screen-wrap{position:absolute;inset:12px;border-radius:26px;overflow:hidden;background:#070b14}
+    .statusbar{display:flex;justify-content:space-between;padding:8px 12px;font-size:14px;color:#c7cfda}
+    .dots i{display:inline-block;width:6px;height:6px;background:#22d3ee;border-radius:50%;margin-left:3px}
+    .screen{position:absolute;inset:0;padding:20px;opacity:0;transform:translateX(8%);transition:.6s}
+    .screen.is-active{opacity:1;transform:none}
+    .glass-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px;margin-bottom:10px;backdrop-filter:blur(8px)}
+    .kpi{font-weight:800;font-size:22px}
+    .ring{position:relative;width:100px;height:100px}
+    .ring svg{transform:rotate(-90deg)}
+    .ring-bg{fill:none;stroke:rgba(255,255,255,.12);stroke-width:10}
+    .ring-fg{fill:none;stroke:#22d3ee;stroke-width:10;stroke-linecap:round;stroke-dasharray:326;stroke-dashoffset:326}
+    .ring-label{position:absolute;inset:0;display:grid;place-items:center;font-weight:800}
+    .chip{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);color:#cfe7ee;border:none;cursor:pointer;margin:6px}
+    .chip.is-active{background:linear-gradient(135deg,#22d3ee,#a3e635);color:#071118}
+    .timer-time{font-size:42px;font-weight:900;text-align:center}
+    .timer-phase{text-align:center;color:#9adcf0}
+    canvas.chart{width:100%;height:160px;display:block}
+    .site-footer{text-align:center;color:#9aa3b2;padding:20px}
+  </style>
+</head>
+<body>
+  <canvas id="bgAurora"></canvas>
+  <header class="site-header">
+    <div class="brand"><span class="brand-name">FITX</span></div>
+    <div class="hdr-actions"><button class="pill ghost" id="toggleTheme">🌓</button></div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1 class="headline">Фитнес <span class="grad">как кино</span></h1>
+        <p class="sub">Неон, стекло, объёмный свет. Прототип твоего будущего приложения.</p>
+        <div class="cta"><button class="pill primary" id="playTour">▶ Тур</button></div>
+      </div>
+      <div class="device-stage">
+        <div class="halo"></div>
+        <div class="phone" id="phone">
+          <div class="phone-frame">
+            <div class="screen-wrap">
+              <!-- Дом -->
+              <section class="screen is-active" id="screen1">
+                <div class="statusbar"><span>09:41</span><span class="dots"><i></i><i></i><i></i></span></div>
+                <div class="glass-card"><div class="kpi">12 480 шагов</div></div>
+                <div class="glass-card">
+                  <div class="ring" data-progress="72">
+                    <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" cx="60" cy="60" r="52"/></svg>
+                    <div class="ring-label">72%</div>
+                  </div>
+                </div>
+              </section>
+              <!-- Таймер -->
+              <section class="screen" id="screen2">
+                <div class="statusbar"><span>09:42</span><span class="dots"><i></i><i></i><i></i></span></div>
+                <div class="glass-card">
+                  <div class="timer-time" id="tTime">00:30</div>
+                  <div class="timer-phase" id="tPhase">Разминка</div>
+                  <div style="text-align:center;margin-top:12px">
+                    <button class="pill primary" id="tStart">Старт</button>
+                    <button class="pill" id="tStop" disabled>Стоп</button>
+                  </div>
+                </div>
+              </section>
+              <!-- Статистика -->
+              <section class="screen" id="screen3">
+                <div class="statusbar"><span>09:43</span><span class="dots"><i></i><i></i><i></i></span></div>
+                <div class="glass-card">
+                  <canvas id="volChart" class="chart"></canvas>
+                </div>
+              </section>
+            </div>
+          </div>
+          <div class="screen-nav">
+            <button class="chip is-active" data-target="screen1">Дом</button>
+            <button class="chip" data-target="screen2">Таймер</button>
+            <button class="chip" data-target="screen3">Статистика</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><small>Прототип © FITX</small></footer>
+
+  <script>
+    // Aurora фон
+    const canvas=document.querySelector("#bgAurora"),ctx=canvas.getContext("2d");
+    function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+    resize();addEventListener("resize",resize);
+    const blobs=[...Array(6)].map(()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:120+Math.random()*120,color:`hsl(${Math.random()*360},80%,60%)`}));
+    function drawAurora(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      blobs.forEach(b=>{b.x+=b.vx;b.y+=b.vy;if(b.x<-200||b.x>innerWidth+200)b.vx*=-1;if(b.y<-200||b.y>innerHeight+200)b.vy*=-1;
+        const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
+        g.addColorStop(0,b.color+"33");g.addColorStop(1,"transparent");ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill();
+      });requestAnimationFrame(drawAurora)}
+    drawAurora();
+
+    // Tilt phone
+    const phone=document.querySelector("#phone");
+    phone.addEventListener("pointermove",e=>{const r=phone.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+      const rx=(.5-y)*10,ry=(x-.5)*10;phone.style.transform=`rotateX(${rx}deg) rotateY(${ry}deg)`});
+    phone.addEventListener("pointerleave",()=>phone.style.transform="");
+
+    // Screen switch
+    document.querySelectorAll(".chip").forEach(chip=>{
+      chip.addEventListener("click",()=>{
+        document.querySelectorAll(".chip").forEach(c=>c.classList.remove("is-active"));chip.classList.add("is-active");
+        document.querySelectorAll(".screen").forEach(s=>s.classList.remove("is-active"));document.getElementById(chip.dataset.target).classList.add("is-active");
+      });
+    });
+
+    // Ring anim
+    document.querySelectorAll(".ring").forEach(r=>{
+      const val=parseInt(r.dataset.progress,10),fg=r.querySelector(".ring-fg"),len=2*Math.PI*52;
+      fg.style.strokeDasharray=len;fg.style.strokeDashoffset=len;
+      let start;function anim(ts){if(!start)start=ts;const p=Math.min((ts-start)/1000,1);fg.style.strokeDashoffset=len*(1-p*val/100);if(p<1)requestAnimationFrame(anim)}requestAnimationFrame(anim);
+    });
+
+    // Timer
+    const tTime=document.getElementById("tTime"),tPhase=document.getElementById("tPhase"),btnStart=document.getElementById("tStart"),btnStop=document.getElementById("tStop");
+    let tInt,left=30,phase="warm";function fmt(s){return "00:"+String(s).padStart(2,"0")}
+    function setPhase(p){phase=p;tPhase.textContent=(p==="warm"?"Разминка":p==="work"?"Работа":"Отдых")}
+    function beep(){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.1;o.start();setTimeout(()=>o.stop(),150)}catch(e){}}
+    function tick(){left--;tTime.textContent=fmt(left);if(left<=0){if(phase==="warm"){setPhase("work");left=20;beep()}else if(phase==="work"){setPhase("rest");left=10;beep()}else{clearInterval(tInt);tInt=null;btnStart.disabled=false;btnStop.disabled=true}}}
+    btnStart.onclick=()=>{if(tInt)return;left=30;setPhase("warm");tTime.textContent=fmt(left);tInt=setInterval(tick,1000);btnStart.disabled=true;btnStop.disabled=false}
+    btnStop.onclick=()=>{clearInterval(tInt);tInt=null;btnStart.disabled=false;btnStop.disabled=true}
+
+    // Chart
+    const vc=document.getElementById("volChart"),vctx=vc.getContext("2d");vc.width=vc.clientWidth;vc.height=vc.clientHeight;
+    const vols=[5000,8000,12000,7000,9000,11000,13000];
+    vctx.strokeStyle="#22d3ee";vctx.lineWidth=3;vctx.beginPath();
+    vols.forEach((v,i)=>{const x=(i/(vols.length-1))*vc.width,y=vc.height-(v/15000*vc.height);if(i===0)vctx.moveTo(x,y);else vctx.lineTo(x,y)});vctx.stroke();
+  </script>
+</body>
+</html>
